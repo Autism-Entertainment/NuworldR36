@@ -10,6 +10,7 @@
 #include "gameplay/ground.h"
 #include "gameplay/jeep.h"
 #include "gameplay/monkeybars.h"
+#include "gameplay/previews.h"
 #include "gameplay/submarine.h"
 #include "port/game.h"
 #include "port/autosave.h"
@@ -138,12 +139,14 @@ static void nw_profile_poll(void)
         nw_profile.bug_fixes = p.bug_fixes;
         nw_profile.hitboxes = p.hitboxes;
         nw_profile.boss_pics = p.boss_pics;
+        nw_profile.level_previews = p.level_previews;
         nw_monkey_bars_apply();
         nw_air_apply();
         nw_ground_apply();
         nw_sub_apply();
         nw_jeep_apply();
         nw_boss_pics_apply();
+        nw_previews_level();
     }
 }
 
