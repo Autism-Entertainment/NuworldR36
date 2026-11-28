@@ -266,6 +266,7 @@ typedef struct NwProfile {
     bool bug_fixes;
     bool hitboxes;      /* not saved */
     bool boss_pics;     /* not saved */
+    bool level_previews;
 } NwProfile;
 
 extern NwProfile nw_profile;
