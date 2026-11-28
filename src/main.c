@@ -17,6 +17,7 @@
 #include "platform/log.h"
 #include "platform/paths.h"
 #include "platform/platform.h"
+#include "platform/previewsync.h"
 #include "platform/prompts.h"
 #include "platform/update.h"
 #include "vfs/extract.h"
@@ -1318,6 +1319,13 @@ static int nw_boot(const char *data_dir, int hardware_speed, float aspect, NwPla
     }
     nw_discord_enable(settings.discord);
     nw_update_enable(presence && settings.updates, nw_build_version);
+    if (presence && !nw_run_retail()) {
+        char *root = nw_data_root(data_dir);
+        if (root) {
+            nw_preview_sync_start(root);
+        }
+        SDL_free(root);
+    }
     char title[96];
     SDL_snprintf(title, sizeof(title), NW_APP_NAME " v%s", nw_build_name);
     SDL_SetWindowTitle(platform.window, title);
