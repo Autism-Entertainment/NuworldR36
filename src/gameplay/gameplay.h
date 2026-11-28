@@ -168,9 +168,13 @@ typedef struct NwFireflyMovement {
     VAL(deadzone, "Stick deadzone %", 5, 5, 30, "stick deadzone; PS2: 25") \
     VAL(pitch_response, "Pitch response %", 200, 100, 500, "pitch speed, % of PS2") \
     VAL(bank_response, "Bank response %", 230, 100, 400, "bank speed, % of PS2") \
-    FLAG(push_dive, "Push to dive", true, "stick forward dives, as on PS2; off: forward climbs") \
-    SW(aim, "Shots on the reticle", true, "shots fly to the reticle in Tornado Alley") \
-    VAL(aim_assist, "Assist cone deg", 3, 0, 10, "shots pull to enemies this close to the reticle; 0: off")
+    FLAG(push_dive, "Push to dive", false, "stick forward dives, as on PS2; off: forward climbs") \
+    SW(speed, "Glider speed", true, "flight speed") \
+    VAL(flight_speed, "Speed %", 150, 50, 200, "flight speed %") \
+    SW(aim, "Shots on the reticle", false, "shots fly to the reticle in Tornado Alley") \
+    VAL(aim_assist, "Assist cone deg", 3, 0, 10, "shots pull to enemies this close to the reticle; 0: off") \
+    SW(fire, "Fire rate", false, "the gun fires as fast as set below") \
+    VAL(fire_rate, "Shots per second", 10, 5, 30, "PS2: 8.3, 8.6 at 60 Hz")
 
 typedef struct NwPlaneMovement {
     NW_PLANE_MOVEMENT(NW_CRASH_BOOL, NW_CRASH_BOOL, NW_CRASH_INT)

@@ -405,11 +405,11 @@ int main(int argc, char *argv[])
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 350\n", &s) && s.movement.firefly.steering);
     NW_PLANE_MOVEMENT(PLANE_SWITCH, PLANE_FLAG, PLANE_VALUE)
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n", &s) && !s.movement.plane.steering &&
-          !s.movement.plane.aim && s.movement.plane.push_dive && s.movement.plane.pitch_response == 200);
+          !s.movement.plane.aim && !s.movement.plane.push_dive && s.movement.plane.pitch_response == 200);
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n[game.movement.crash]\ngrip = true\n", &s) &&
-          s.movement.plane.steering && s.movement.plane.aim);
-    CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n[game.movement.plane]\naim = false\n", &s) &&
-          s.movement.plane.steering && !s.movement.plane.aim && !s.movement.crash.air_jump);
+          s.movement.plane.steering && s.movement.plane.speed);
+    CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n[game.movement.plane]\nspeed = false\n", &s) &&
+          s.movement.plane.steering && !s.movement.plane.speed && !s.movement.crash.air_jump);
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 350\n", &s) && s.movement.plane.steering);
     NW_SPACE_MOVEMENT(SPACE_SWITCH, SPACE_FLAG, SPACE_VALUE)
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n", &s) && !s.movement.spacefighter.steering &&

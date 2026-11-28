@@ -2721,9 +2721,11 @@ static void plane_steering(void)
     tuned.movement.plane.deadzone = 10;
     tuned.movement.plane.pitch_response = 250;
     tuned.movement.plane.bank_response = 150;
+    tuned.movement.plane.push_dive = true;
     own.movement.plane = tuned.movement.plane;
     steer.movement.plane.deadzone = 25;
     steer.movement.plane.pitch_response = steer.movement.plane.bank_response = 100;
+    steer.movement.plane.push_dive = true;
     struct GLIDERSTRUCT states[5] = { 0 };
     for (int i = 0; i < 5; i++) {
         states[i].Position = (struct nuvec_s){ 5.0f, 40.0f, -20.0f };
@@ -2875,6 +2877,117 @@ static void plane_aim(void)
     nw_profile_apply(&retail);
     memset(&PlayerGlider, 0, sizeof(PlayerGlider));
     UsedGliderBulletNum = 0;
+    Level = 0;
+}
+
+static int plane_burst(const NwProfile *p, int level, int frames, int gap)
+{
+    nw_profile_apply(p);
+    Level = level;
+    FlyingLevelExtro = WBIntroOn = 0;
+    FlyingLevelCompleteTimer = 1.5f;
+    player = &Character[0];
+    memset(&PlayerGlider, 0, sizeof(PlayerGlider));
+    PlayerGlider.Cre = &Character[0];
+    memset(&glide_pad, 0, sizeof(glide_pad));
+    int shots = 0;
+    for (int f = 0; f < frames; f++) {
+        for (int i = 0; i < 64; i++) {
+            FreeGliderBulletList[i] = &GliderBullet[i];
+        }
+        FreeGliderBulletNum = 64;
+        UsedGliderBulletNum = 0;
+        glide_pad.paddata = f >= gap && f < gap + 20 ? 0 : 0x40;
+        GliderFire(&PlayerGlider, &glide_pad);
+        shots += UsedGliderBulletNum;
+    }
+    return shots;
+}
+
+static void plane_fire_rate(void)
+{
+    NwProfile retail = { 0 }, fire = PLANE_ONLY(fire);
+    for (int hz = 50; hz <= 60; hz += 10) {
+        nw_hz_set(hz);
+        CHECK(plane_burst(&retail, 0xD, 2 * hz, 1000) == (2 * hz - 1) / (hz == 50 ? 6 : 7) + 1);
+        CHECK(plane_burst(&retail, 0x18, 2 * hz, 1000) == (2 * hz - 1) / (hz == 50 ? 6 : 7) + 1);
+        for (int rate = 5; rate <= 30; rate++) {
+            fire.movement.plane.fire_rate = rate;
+            CHECK(plane_burst(&fire, 0xD, 2 * hz, 1000) == 2 * rate);
+            CHECK(plane_burst(&fire, 0x18, 2 * hz, 1000) == 2 * rate);
+        }
+        fire.movement.plane.fire_rate = 7;
+        CHECK(plane_burst(&fire, 0xD, hz + 20 + hz, hz) == 2 * 7);
+        CHECK(plane_burst(&fire, 0x1A, 2 * hz, 1000) == plane_burst(&retail, 0x1A, 2 * hz, 1000));
+        CHECK(!nw_plane_fire(&PlayerGlider, &glide_pad));
+        Level = 0x24;
+        CHECK(!nw_plane_fire(&PlayerGlider, &glide_pad));
+    }
+    nw_profile_apply(&retail);
+    memset(&PlayerGlider, 0, sizeof(PlayerGlider));
+    UsedGliderBulletNum = 0;
+    Level = 0;
+}
+
+extern f32 Level_GliderSpeed;
+extern f32 WBTILTXSCALE;
+extern f32 WBTILTZSCALE;
+void ProcessGliderMovement(struct GLIDERSTRUCT *glider, f32 dt);
+void ProcessGliderMovementWB(struct GLIDERSTRUCT *glider);
+
+static struct GLIDERSTRUCT plane_fly(const NwProfile *p, int level, float speed)
+{
+    nw_profile_apply(p);
+    Level = level;
+    FlyingLevelExtro = WBIntroOn = 0;
+    Level_GliderFloor = 16.0f;
+    Level_GliderCeiling = Level_GliderCurrentCeiling = 66.0f;
+    Level_GliderRadius = 177.5f;
+    Level_GliderCentreX = Level_GliderCentreZ = 0.0f;
+    Level_GliderSpeed = speed;
+    memset(&PlayerGlider, 0, sizeof(PlayerGlider));
+    PlayerGlider.Cre = &Character[0];
+    PlayerGlider.Position = (struct nuvec_s){ 5.0f, 40.0f, -20.0f };
+    PlayerGlider.Speed = -13.0f;
+    PlayerGlider.TiltX = 10.0f;
+    PlayerGlider.TiltZ = 30.0f;
+    for (int i = 0; i < nw_hz; i++) {
+        if (level == 0x18) {
+            ProcessGliderMovementWB(&PlayerGlider);
+        } else {
+            ProcessGliderMovement(&PlayerGlider, NW_HZ(0.02f, 0.016666668f));
+        }
+    }
+    return PlayerGlider;
+}
+
+static void plane_speed(void)
+{
+    static const int levels[] = { 0xD, 0x24 };
+    NwProfile retail = { 0 }, fast = PLANE_ONLY(speed);
+    fast.movement.plane.flight_speed = 150;
+    for (int hz = 50; hz <= 60; hz += 10) {
+        nw_hz_set(hz);
+        struct GLIDERSTRUCT r, n;
+        for (int l = 0; l < 2; l++) {
+            r = plane_fly(&retail, levels[l], 19.5f);
+            n = plane_fly(&fast, levels[l], 13.0f);
+            CHECK(memcmp(&r, &n, sizeof(r)) == 0 && Level_GliderSpeed == 13.0f);
+            r = plane_fly(&retail, levels[l], 13.0f);
+            CHECK(n.Speed < r.Speed - 2.0f);
+        }
+        r = plane_fly(&retail, 0x18, 0.0f);
+        n = plane_fly(&fast, 0x18, 0.0f);
+        CHECK(near(r.Velocity.x, -3.0f, 1e-4f) && near(r.Velocity.y, 2.0f, 1e-4f));
+        CHECK(near(n.Velocity.x, -4.5f, 1e-4f) && near(n.Velocity.y, 3.0f, 1e-4f));
+        CHECK(WBTILTXSCALE == 0.2f && WBTILTZSCALE == -0.1f);
+        r = plane_fly(&retail, 0x12, 8.0f);
+        n = plane_fly(&fast, 0x12, 8.0f);
+        CHECK(memcmp(&r, &n, sizeof(r)) == 0);
+    }
+    nw_profile_apply(&retail);
+    memset(&PlayerGlider, 0, sizeof(PlayerGlider));
+    Level_GliderSpeed = 0.0f;
     Level = 0;
 }
 
@@ -3662,6 +3775,8 @@ int main(void)
     firefly_lock_on();
     plane_steering();
     plane_aim();
+    plane_fire_rate();
+    plane_speed();
     space_steering();
     space_roll();
     space_aim();
@@ -3745,7 +3860,17 @@ int main(void)
     m.plane.aim = true;
     CHECK(nw_movement_profile(&m) == NW_MOVEMENT_PROFILE_CUSTOM);
     m = (NwMovement)NW_MOVEMENT_NHANCED;
-    m.plane.push_dive = false;
+    m.plane.push_dive = true;
+    CHECK(nw_movement_profile(&m) == NW_MOVEMENT_PROFILE_CUSTOM);
+    m = (NwMovement)NW_MOVEMENT_NHANCED;
+    m.plane.fire_rate = 30;
+    m.plane.flight_speed = 200;
+    CHECK(nw_movement_profile(&m) == NW_MOVEMENT_PROFILE_CUSTOM);
+    m = (NwMovement)NW_MOVEMENT_RETAIL;
+    m.plane.fire = true;
+    CHECK(nw_movement_profile(&m) == NW_MOVEMENT_PROFILE_CUSTOM);
+    m.plane.fire = false;
+    m.plane.speed = true;
     CHECK(nw_movement_profile(&m) == NW_MOVEMENT_PROFILE_CUSTOM);
     m = (NwMovement)NW_MOVEMENT_RETAIL;
     m.spacefighter.aim_range = 88;
