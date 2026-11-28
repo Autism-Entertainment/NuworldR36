@@ -5,6 +5,9 @@
 #include <string.h>
 
 #include <SDL3/SDL.h>
+#if defined(__x86_64__) || defined(_M_X64)
+#include <xmmintrin.h>
+#endif
 
 #include "game/creature.h"
 #include "game/gametypes.h"
@@ -33,6 +36,7 @@
 #include "gameplay/steadycam.h"
 #include "gameplay/submarine.h"
 #include "gameplay/timetrial.h"
+#include "gameplay/tweak.h"
 #include "gameplay/vehiclehints.h"
 #include "gfx/portrait.h"
 #include "nu3d/nugscn.h"
@@ -3729,6 +3733,122 @@ static void jet_rotor(void)
     nw_profile_apply(&retail);
 }
 
+/* The boot applies on the main thread, which rounds to nearest; the game thread rounds toward zero (port/game.c). */
+static void tweak_fpu(bool game)
+{
+#if defined(__x86_64__) || defined(_M_X64)
+    static unsigned boot;
+    static bool saved;
+    if (!saved) {
+        boot = _mm_getcsr();
+        saved = true;
+    }
+    _mm_setcsr(game ? boot | 0xE040 : boot);
+#else
+    (void)game;
+#endif
+}
+
+#define TWEAK_SW(f, ...) p->f = true;
+#define TWEAK_VAL(f, label, def, lo, hi, ...) p->f = pct < (lo) ? (lo) : pct > (hi) ? (hi) : pct;
+#define TWEAK_PART(part, LIST) \
+    do { \
+        __typeof__(m->part) *p = &m->part; \
+        LIST(TWEAK_SW, TWEAK_SW, TWEAK_VAL) \
+    } while (0)
+
+/* Every switch on and every value at pct, clamped to its range. */
+static NwProfile tweak_profile(int pct)
+{
+    NwProfile prof = { .movement = NW_MOVEMENT_NHANCED };
+    NwMovement *m = &prof.movement;
+    m->monkey_bar_speed = pct < 100 ? 100 : pct > 500 ? 500 : pct;
+    TWEAK_PART(crash, NW_CRASH_MOVEMENT);
+    TWEAK_PART(coco, NW_COCO_MOVEMENT);
+    TWEAK_PART(mech, NW_MECH_MOVEMENT);
+    TWEAK_PART(submarine, NW_SUB_MOVEMENT);
+    TWEAK_PART(jeep, NW_JEEP_MOVEMENT);
+    TWEAK_PART(atlasphere, NW_ATLAS_MOVEMENT);
+    TWEAK_PART(firefly, NW_FIREFLY_MOVEMENT);
+    TWEAK_PART(plane, NW_PLANE_MOVEMENT);
+    TWEAK_PART(spacefighter, NW_SPACE_MOVEMENT);
+    TWEAK_PART(time_trial, NW_TT_MOVEMENT);
+    TWEAK_PART(jetpack, NW_JETPACK_MOVEMENT);
+    return prof;
+}
+
+/* Every tweak follows changes made in game after any boot profile, and Retail puts it back. */
+static void tweaks(void)
+{
+    const NwProfile retail = { 0 };
+    static const int pcts[] = { 101, 103, 106, 107, 111, 117, 123, 133, 141, 150, 163, 177, 199, 233, 287, 333, 401, 499 };
+    const int n = (int)(sizeof(pcts) / sizeof(pcts[0]));
+    int count = 0;
+    bool moved[64] = { false };
+    for (int hz = 50; hz <= 60; hz += 10) {
+        for (int i = 0; i < n; i++) {
+            nw_hz_set(hz);
+            tweak_fpu(false);
+            nw_profile_apply(&retail);
+            for (const NwTweak *t = nw_tweaks(); t; t = t->next) {
+                *t->field = t->retail;
+            }
+            nw_profile_apply(&retail);
+            NwProfile boot = tweak_profile(pcts[i]), later = tweak_profile(pcts[(i + 1) % n]);
+            nw_profile_apply(&boot);
+            tweak_fpu(true);
+            nw_profile_request(&later);
+            nw_gameplay_swap();
+            count = 0;
+            for (const NwTweak *t = nw_tweaks(); t; t = t->next, count++) {
+                if (*t->field != t->written) {
+                    fprintf(stderr, "%d Hz, %d %% then %d %%: %s holds %.9g, not %.9g\n", hz, pcts[i],
+                            pcts[(i + 1) % n], t->name, *t->field, t->written);
+                }
+                CHECK(*t->field == t->written);
+                if (count < 64 && *t->field != t->retail) {
+                    moved[count] = true;
+                }
+            }
+            nw_profile_request(&retail);
+            nw_gameplay_swap();
+            for (const NwTweak *t = nw_tweaks(); t; t = t->next) {
+                if (*t->field != t->retail) {
+                    fprintf(stderr, "%d Hz, %d %%: Retail left %s at %.9g, retail %.9g\n", hz, pcts[i], t->name,
+                            *t->field, t->retail);
+                }
+                CHECK(*t->field == t->retail);
+            }
+            tweak_fpu(false);
+        }
+    }
+    /* Every tweak took a value of its own at least once. */
+    bool all = count >= 16 && count <= 64;
+    for (int k = 0; k < count && k < 64; k++) {
+        all = all && moved[k];
+    }
+    CHECK(all);
+
+    /* A value retail changed itself stays until it holds what was written last again. */
+    for (const NwTweak *t = nw_tweaks(); t; t = t->next) {
+        *t->field = t->retail + 1.0f;
+    }
+    NwProfile on = tweak_profile(150);
+    nw_profile_apply(&on);
+    bool kept = true;
+    for (const NwTweak *t = nw_tweaks(); t; t = t->next) {
+        kept = kept && *t->field == t->retail + 1.0f;
+        *t->field = t->written;
+    }
+    CHECK(kept);
+    nw_profile_apply(&retail);
+    bool back = true;
+    for (const NwTweak *t = nw_tweaks(); t; t = t->next) {
+        back = back && *t->field == t->retail;
+    }
+    CHECK(back);
+}
+
 static void presence_snapshot(void)
 {
     s32 level = Level;
@@ -4197,6 +4317,7 @@ int main(void)
     jet_flight();
     jet_turn();
     jet_rotor();
+    tweaks();
     presence_snapshot();
     hub_gem();
     cheats();
