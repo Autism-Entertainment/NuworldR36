@@ -58,7 +58,7 @@ typedef struct NwCrashMovement {
 } NwCrashMovement;
 
 #define NW_COCO_MOVEMENT(SW, FLAG, VAL) \
-    SW(double_jump, "Double jump", false, "jumps again in the air like Crash, once he has earned it") \
+    SW(double_jump, "Double jump", true, "jumps again in the air like Crash, once he has earned it") \
     NW_COCO_SHARED(SW, FLAG, VAL)
 
 #define NW_COCO_SHARED(SW, FLAG, VAL) \
