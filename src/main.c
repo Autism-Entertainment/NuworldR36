@@ -885,6 +885,14 @@ static void nw_boot_value(const char *label, const char *help, int *value, int l
     nw_debug_indent(false);
 }
 
+static void nw_boot_percent(const char *label, const char *help, int *value, int lo, int hi)
+{
+    nw_debug_indent(true);
+    nw_debug_slider_percent(label, value, lo, hi);
+    nw_debug_tooltip(help);
+    nw_debug_indent(false);
+}
+
 static uint64_t nw_boot_copied;
 static unsigned nw_boot_copied_parts;
 
@@ -911,6 +919,7 @@ static void nw_boot_profile(NwSettings *s, unsigned parts)
 #define NW_BOOT_SWITCH_ITEM(f, label, on_, help) on = nw_boot_switch(label, help, &c->f);
 #define NW_BOOT_FLAG_ITEM(f, label, def, help)     if (on) {         nw_boot_flag(label, help, &c->f);     }
 #define NW_BOOT_VALUE_ITEM(f, label, def, lo, hi, help)     if (on) {         nw_boot_value(label, help, &c->f, lo, hi);     }
+#define NW_BOOT_PERCENT_ITEM(f, label, def, lo, hi, help) if (on) { nw_boot_percent(label, help, &c->f, lo, hi); }
 
 static void nw_boot_movement(void *user)
 {
@@ -1027,6 +1036,19 @@ static void nw_boot_spacefighter(void *user)
     }
 }
 
+static void nw_boot_jetpack(void *user)
+{
+    NwSettings *s = user;
+    NwJetpackMovement *c = &s->movement.jetpack;
+    bool on = true;
+
+    nw_boot_profile(s, 1u << NW_PART_JETPACK);
+    NW_JETPACK_MOVEMENT(NW_BOOT_SWITCH_ITEM, NW_BOOT_FLAG_ITEM, NW_BOOT_PERCENT_ITEM)
+    if (nw_run_retail()) {
+        nw_debug_text("this run plays retail: changes take effect at the next start");
+    }
+}
+
 static void nw_boot_time_trial(void *user)
 {
     NwSettings *s = user;
@@ -1044,6 +1066,7 @@ static void nw_boot_time_trial(void *user)
 #undef NW_BOOT_SWITCH_ITEM
 #undef NW_BOOT_FLAG_ITEM
 #undef NW_BOOT_VALUE_ITEM
+#undef NW_BOOT_PERCENT_ITEM
 
 /* Applied by the game thread at its next swap. */
 static void nw_boot_request(const NwSettings *s, bool hitboxes, bool boss_pics, bool level_previews)
@@ -1274,6 +1297,7 @@ static int nw_boot(const char *data_dir, int hardware_speed, float aspect, NwPla
     nw_debug_panel_key("N. Hanced Movement", "Firefly", SDL_SCANCODE_F9, nw_boot_firefly, &settings);
     nw_debug_panel_key("N. Hanced Movement", "Plane", SDL_SCANCODE_F8, nw_boot_plane, &settings);
     nw_debug_panel_key("N. Hanced Movement", "Space Fighter", SDL_SCANCODE_F7, nw_boot_spacefighter, &settings);
+    nw_debug_panel("N. Hanced Movement", "Jetpack", nw_boot_jetpack, &settings, false);
     nw_debug_panel("N. Hanced Movement", "Time Trial", nw_boot_time_trial, &settings, false);
     {
         char *root = nw_data_root(data_dir);

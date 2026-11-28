@@ -203,6 +203,23 @@ typedef struct NwSpaceMovement {
     NW_SPACE_MOVEMENT(NW_CRASH_BOOL, NW_CRASH_BOOL, NW_CRASH_INT)
 } NwSpaceMovement;
 
+#define NW_JETPACK_MOVEMENT(SW, FLAG, VAL) \
+    SW(control, "Tighter control", true, "picks up speed sooner and stops sooner when let go") \
+    VAL(accel, "Acceleration", 200, 100, 800, "speed-up with the stick or X/O held, % of PS2") \
+    VAL(stop, "Let-go braking", 600, 100, 1500, "slowdown with nothing held, % of PS2") \
+    SW(speed, "Faster flight", true, "flight speeds as set below") \
+    VAL(side_speed, "Side speed", 120, 100, 200, "stick left and right, % of PS2") \
+    VAL(climb_speed, "Climb and dive speed", 110, 100, 200, "stick up and down, % of PS2") \
+    VAL(forward_speed, "Forward speed", 100, 100, 200, "X and O thrust, % of PS2") \
+    SW(turn, "Quick turnaround", true, "turning round with X or O locks the controls for a shorter time") \
+    VAL(turn_lock, "Turnaround", 30, 0, 100, "controls locked after turning round, % of PS2") \
+    SW(rotor, "Rotor breaks crates above", true, "a crate touching him from above breaks at once; not TNT or Nitro") \
+    VAL(rotor_reach, "Rotor reach", 0, 0, 50, "how far the rotor reaches above his hitbox, % of his height")
+
+typedef struct NwJetpackMovement {
+    NW_JETPACK_MOVEMENT(NW_CRASH_BOOL, NW_CRASH_BOOL, NW_CRASH_INT)
+} NwJetpackMovement;
+
 #define NW_TT_MOVEMENT(SW, FLAG, VAL) \
     SW(no_masks, "Start without masks", true, "starting a time trial takes away the Aku Aku masks carried in") \
     SW(no_fruit_clock, "Bazooka cannot start the clock", true, "flying fruit no longer starts a time trial")
@@ -223,6 +240,7 @@ typedef struct NwMovement {
     NwPlaneMovement plane;
     NwSpaceMovement spacefighter;
     NwTimeTrialMovement time_trial;
+    NwJetpackMovement jetpack;
 } NwMovement;
 
 #define NW_CRASH_NONE(...)
@@ -237,7 +255,8 @@ typedef struct NwMovement {
       .firefly = { NW_FIREFLY_MOVEMENT(NW_CRASH_NONE, NW_CRASH_DEFAULT, NW_CRASH_DEFAULT) }, \
       .plane = { NW_PLANE_MOVEMENT(NW_CRASH_NONE, NW_CRASH_DEFAULT, NW_CRASH_DEFAULT) }, \
       .spacefighter = { NW_SPACE_MOVEMENT(NW_CRASH_NONE, NW_CRASH_DEFAULT, NW_CRASH_DEFAULT) }, \
-      .time_trial = { NW_TT_MOVEMENT(NW_CRASH_NONE, NW_CRASH_DEFAULT, NW_CRASH_DEFAULT) } }
+      .time_trial = { NW_TT_MOVEMENT(NW_CRASH_NONE, NW_CRASH_DEFAULT, NW_CRASH_DEFAULT) }, \
+      .jetpack = { NW_JETPACK_MOVEMENT(NW_CRASH_NONE, NW_CRASH_DEFAULT, NW_CRASH_DEFAULT) } }
 #define NW_MOVEMENT_NHANCED \
     { .monkey_bar_speed = 335, .crash = { NW_CRASH_MOVEMENT(NW_CRASH_DEFAULT, NW_CRASH_DEFAULT, NW_CRASH_DEFAULT) }, \
       .coco = { NW_COCO_MOVEMENT(NW_CRASH_DEFAULT, NW_CRASH_DEFAULT, NW_CRASH_DEFAULT) }, \
@@ -248,7 +267,8 @@ typedef struct NwMovement {
       .firefly = { NW_FIREFLY_MOVEMENT(NW_CRASH_DEFAULT, NW_CRASH_DEFAULT, NW_CRASH_DEFAULT) }, \
       .plane = { NW_PLANE_MOVEMENT(NW_CRASH_DEFAULT, NW_CRASH_DEFAULT, NW_CRASH_DEFAULT) }, \
       .spacefighter = { NW_SPACE_MOVEMENT(NW_CRASH_DEFAULT, NW_CRASH_DEFAULT, NW_CRASH_DEFAULT) }, \
-      .time_trial = { NW_TT_MOVEMENT(NW_CRASH_DEFAULT, NW_CRASH_DEFAULT, NW_CRASH_DEFAULT) } }
+      .time_trial = { NW_TT_MOVEMENT(NW_CRASH_DEFAULT, NW_CRASH_DEFAULT, NW_CRASH_DEFAULT) }, \
+      .jetpack = { NW_JETPACK_MOVEMENT(NW_CRASH_DEFAULT, NW_CRASH_DEFAULT, NW_CRASH_DEFAULT) } }
 
 typedef enum NwMovementProfile {
     NW_MOVEMENT_PROFILE_RETAIL,

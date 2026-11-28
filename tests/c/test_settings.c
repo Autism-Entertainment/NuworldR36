@@ -126,6 +126,10 @@ static void movement_value(const char *table, const char *key, size_t offset, in
     movement_switch("spacefighter", #f, offsetof(NwSettings, movement.spacefighter.f), def);
 #define SPACE_VALUE(f, label, def, lo, hi, ...) \
     movement_value("spacefighter", #f, offsetof(NwSettings, movement.spacefighter.f), def, lo, hi);
+#define JETPACK_SWITCH(f, label, on, ...) movement_switch("jetpack", #f, offsetof(NwSettings, movement.jetpack.f), on);
+#define JETPACK_FLAG(f, label, def, ...) movement_switch("jetpack", #f, offsetof(NwSettings, movement.jetpack.f), def);
+#define JETPACK_VALUE(f, label, def, lo, hi, ...) \
+    movement_value("jetpack", #f, offsetof(NwSettings, movement.jetpack.f), def, lo, hi);
 #define TT_SWITCH(f, label, on, ...) \
     movement_switch("time_trial", #f, offsetof(NwSettings, movement.time_trial.f), on);
 
@@ -420,6 +424,14 @@ int main(int argc, char *argv[])
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n[game.movement.spacefighter]\nroll = false\n", &s) &&
           !s.movement.spacefighter.roll && s.movement.spacefighter.aim && !s.movement.crash.air_jump);
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 350\n", &s) && s.movement.spacefighter.aim_assist);
+    NW_JETPACK_MOVEMENT(JETPACK_SWITCH, JETPACK_FLAG, JETPACK_VALUE)
+    CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n", &s) && !s.movement.jetpack.control &&
+          !s.movement.jetpack.rotor && s.movement.jetpack.accel == 200);
+    CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n[game.movement.crash]\ngrip = true\n", &s) &&
+          s.movement.jetpack.control && s.movement.jetpack.rotor);
+    CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n[game.movement.jetpack]\nrotor = false\n", &s) &&
+          s.movement.jetpack.control && !s.movement.jetpack.rotor && !s.movement.crash.air_jump);
+    CHECK(read_text("[game.movement]\nmonkey_bar_speed = 350\n", &s) && s.movement.jetpack.rotor);
     NW_TT_MOVEMENT(TT_SWITCH, TT_SWITCH, TT_SWITCH)
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 100\n", &s) && !s.movement.time_trial.no_masks &&
           !s.movement.time_trial.no_fruit_clock);
