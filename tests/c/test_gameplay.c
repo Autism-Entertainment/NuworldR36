@@ -1331,6 +1331,67 @@ static void coco_jump(void)
     CHECK(near(dash_frame(0.088f), 0.089999996f, 1e-5f));
 }
 
+void MoveCOCO(struct creature_s *plr, struct nupad_s *pad);
+
+static struct creature_s *coco_air(int hz, const NwProfile *p, float rise)
+{
+    coco_at(hz, p);
+    struct creature_s *c = &Character[0];
+    c->minfo = &CocoMoveInfo;
+    c->jump = 3;
+    c->jump_type = 1;
+    c->jump_frames = c->jump_frame = CocoMoveInfo.JUMPFRAMES0;
+    c->ok_slam = 1;
+    c->obj.mom = (struct nuvec_s){ 0.01f, rise, 0.02f };
+    c->obj.pos = (struct nuvec_s){ 0.0f, 5.0f, 0.0f };
+    GameTimer.frame = 1000;
+    Cursor.menu = 0;
+    fadeval = 0;
+    pad.paddata = pad.paddata_db = 0x40;
+    MoveCOCO(c, &pad);
+    return c;
+}
+
+static void coco_double_jump(void)
+{
+    NwProfile retail = { 0 }, on = COCO_ONLY(double_jump), crash = { .movement = NW_MOVEMENT_RETAIL };
+    crash.movement.crash.air_jump = crash.movement.crash.air_jump_free = true;
+    u8 powers = Game.powerbits;
+    for (int hz = 50; hz <= 60; hz += 10) {
+        Game.powerbits = (u8)(powers | 2);
+        struct creature_s *c = coco_air(hz, &on, 0.0f);
+        CHECK(c->jump == 4 && c->jump_frame == 0 && c->jump_frames == CocoMoveInfo.JUMPFRAMES0);
+        CHECK(c->obj.mom.x == 0.0f && c->obj.mom.z == 0.0f && c->jump_type == 2);
+        int frames = 0;
+        while (c->jump == 4 && frames < 100) {
+            MoveCOCO(c, &pad);
+            frames++;
+        }
+        CHECK(c->jump == 5 && c->jump_frames == CocoMoveInfo.JUMPFRAMES2 &&
+              frames == CocoMoveInfo.JUMPFRAMES2 - CocoMoveInfo.JUMPFRAMES0 + 1);
+        c = coco_air(hz, &on, 0.0f);
+        pad.paddata = 0;
+        MoveCOCO(c, &pad);
+        CHECK(c->jump == 5 && c->jump_frames == CocoMoveInfo.JUMPFRAMES0 && c->obj.mom.y > 0.0f);
+        CHECK(coco_air(hz, &retail, 0.0f)->jump == 3);
+        CHECK(coco_air(hz, &crash, 0.0f)->jump == 3);
+        CHECK(coco_air(hz, &on, NW_HZ(-0.1f, -0.085f))->jump == 3);
+        CHECK(coco_air(hz, &on, NW_HZ(-0.09f, -0.075f))->jump == 4);
+        c = coco_air(hz, &on, 0.0f);
+        c->jump = 3;
+        Cursor.menu = 0x1F;
+        MoveCOCO(c, &pad);
+        CHECK(c->jump == 3);
+        Cursor.menu = 0;
+        Game.powerbits = (u8)(powers & ~2);
+        CHECK(coco_air(hz, &on, 0.0f)->jump == 3);
+        CHECK(Game.powerbits == (u8)(powers & ~2));
+    }
+    Game.powerbits = powers;
+    pad.paddata = pad.paddata_db = 0;
+    nw_profile_apply(&retail);
+}
+
 static void coco_run(void)
 {
     NwProfile retail = { 0 }, on = COCO_ONLY(run_speed), nhanced = { .movement = NW_MOVEMENT_NHANCED };
@@ -3755,6 +3816,7 @@ int main(void)
     space_stations();
     space_clock();
     coco_jump();
+    coco_double_jump();
     coco_run();
     mech_stand_jump();
     mech_shot();

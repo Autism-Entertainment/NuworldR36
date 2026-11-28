@@ -58,6 +58,10 @@ typedef struct NwCrashMovement {
 } NwCrashMovement;
 
 #define NW_COCO_MOVEMENT(SW, FLAG, VAL) \
+    SW(double_jump, "Double jump", false, "jumps again in the air like Crash, once he has earned it") \
+    NW_COCO_SHARED(SW, FLAG, VAL)
+
+#define NW_COCO_SHARED(SW, FLAG, VAL) \
     SW(jump_fall, "Crash 4 jump arc", false,"Crash 4 jump: quick launch, soft apex, fall speeds up") \
     VAL(jump_float, "Apex float %", 100, 0, 200, "hang time at the apex") \
     VAL(jump_weight, "Fall weight %", 100, 100, 200, "how fast the fall speeds up") \
