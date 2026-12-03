@@ -4149,7 +4149,7 @@ static void cheats(void)
     InvincibilityCHEAT = 0;
 }
 
-extern s32 gamecut, gamecut_newlevel;
+extern s32 gamecut, gamecut_newlevel, gamecut_hack, last_hub;
 void GetSpaceCut(s32 last, s32 next);
 
 static bool boss_cut_plays(u16 before, u16 after, s32 last)
@@ -4164,11 +4164,27 @@ static bool boss_cut_plays(u16 before, u16 after, s32 last)
     return gamecut == 5 && new_level == 0x28 && gamecut_newlevel == 0x25;
 }
 
+static bool boss_cut_lands_on_pad(void)
+{
+    struct nuvec_s pos;
+    Level = 0x25;
+    GameMode = 1;
+    gamecut_hack = 1;
+    last_level = 0x28;
+    last_hub = -1;
+    new_lev_flags = 0;
+    PlayerStartPos(&Character[0], &pos);
+    CHECK(GameMode == 1 && gamecut_hack == 0);
+    return last_level == 0x15 && last_hub == 0;
+}
+
 static void boss_cut(void)
 {
     struct game_s game = Game;
     NwProfile profile = nw_profile;
     s32 level = Level, demo = Demo, next = new_level, cut = gamecut, cut_next = gamecut_newlevel;
+    s32 mode = GameMode, last = last_level, hub = last_hub;
+    signed char boss_hub = LData[0x15].hub;
 
     Demo = 0;
     Game.cutbits = 0;
@@ -4183,7 +4199,22 @@ static void boss_cut(void)
     CHECK(!boss_cut_plays(0x800, 0, 0x28));
     GetSpaceCut(0x15, 0x25);
     CHECK(gamecut == -1 && Game.cutbits == 0);
+    LData[0x15].hub = 0;
+    nw_profile.first_boss_cut = false;
+    CHECK(!boss_cut_lands_on_pad() && last_level == -1 && last_hub == -1);
+    nw_profile.first_boss_cut = true;
+    CHECK(boss_cut_lands_on_pad());
+    GameMode = 0;
+    gamecut_hack = 0;
+    last_level = 0x15;
+    last_hub = 0;
+    PlayerStartPos(&Character[0], &(struct nuvec_s){ 0 });
+    CHECK(GameMode == 0 && last_level == 0x15 && last_hub == 0);
 
+    LData[0x15].hub = boss_hub;
+    GameMode = mode;
+    last_level = last;
+    last_hub = hub;
     Game = game;
     nw_profile = profile;
     Level = level;
