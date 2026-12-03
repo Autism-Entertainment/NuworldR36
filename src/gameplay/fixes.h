@@ -16,5 +16,6 @@ void nw_fix_goggles_place(struct NUHGOBJ_s *hobj, struct numtx_s *mtx_array);
 void nw_fix_space_stations_before(void);
 void nw_fix_space_stations_after(void);
 void nw_fix_space_clock(bool progress);
+void nw_fix_music_loops(void);
 
 #endif
