@@ -340,6 +340,10 @@ int main(int argc, char *argv[])
     CHECK(s.fog == 60 && kept == 40);
     nw_settings_level_fog(&s, -1, &kept);
     CHECK(s.fog == 40 && kept == -1);
+    nw_settings_level_fog(&s, NW_SETTINGS_FAHRENHEIT_LEVEL, &kept);
+    CHECK(s.fog == 100 && kept == 40);
+    nw_settings_level_fog(&s, -1, &kept);
+    CHECK(s.fog == 40 && kept == -1);
     nw_settings_defaults(&s);
     CHECK(s.movement.monkey_bar_speed == ((NwMovement)NW_MOVEMENT_NHANCED).monkey_bar_speed);
     CHECK(read_text("[game.movement]\nmonkey_bar_speed = 150\n", &s) && s.movement.monkey_bar_speed == 150);

@@ -467,7 +467,7 @@ bool nw_settings_equal(const NwSettings *a, const NwSettings *b)
 
 void nw_settings_level_fog(NwSettings *s, int level, int *kept)
 {
-    bool skyless = level == NW_SETTINGS_SKYLESS_LEVEL;
+    bool skyless = level == NW_SETTINGS_SKYLESS_LEVEL || level == NW_SETTINGS_FAHRENHEIT_LEVEL;
     if (skyless && *kept < 0) {
         *kept = s->fog;
         s->fog = 100;
