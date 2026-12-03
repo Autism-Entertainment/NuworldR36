@@ -1598,14 +1598,27 @@ static void spin_fruit(void)
     NwProfile retail = { 0 }, on = ONLY(spin_fruit), coco = COCO_ONLY(spin_fruit);
     struct obj_s *obj = &Character[0].obj;
     struct wumpa_s fruit = Wumpa[0];
-    const struct { void (*at)(int, const NwProfile *); const NwProfile *p; s32 slide; float dx; u8 active; } runs[] = {
-        { crash_at, &on, 0, 0.6f, 0 },    { crash_at, &on, 0, 0.8f, 2 }, { crash_at, &retail, 0, 0.6f, 3 },
-        { coco_at, &on, 0, 0.6f, 3 },     { coco_at, &coco, 0, 0.6f, 0 }, { coco_at, &coco, 1, 0.9f, 0 },
-        { crash_at, &on, 1, 0.9f, 2 },
+    const struct {
+        void (*at)(int, const NwProfile *);
+        const NwProfile *p;
+        s32 slide;
+        float dx;
+        u8 active;
+        s32 control;
+        short vehicle;
+    } runs[] = {
+        { crash_at, &on, 0, 0.6f, 0, 0, -1 },    { crash_at, &on, 0, 0.8f, 2, 0, -1 },
+        { crash_at, &retail, 0, 0.6f, 3, 0, -1 }, { coco_at, &on, 0, 0.6f, 3, 0, -1 },
+        { coco_at, &coco, 0, 0.6f, 0, 0, -1 },    { coco_at, &coco, 1, 0.9f, 0, 0, -1 },
+        { crash_at, &on, 1, 0.9f, 2, 0, -1 },     { crash_at, &on, 0, 0.6f, 0, 1, 0x3B },
+        { crash_at, &retail, 0, 0.6f, 3, 1, 0x3B }, { crash_at, &on, 0, 0.6f, 0, 2, -1 },
+        { crash_at, &retail, 0, 0.6f, 3, 2, -1 },
     };
     TimeTrial = 0;
     for (size_t i = 0; i < sizeof(runs) / sizeof(runs[0]); i++) {
         runs[i].at(50, runs[i].p);
+        VEHICLECONTROL = runs[i].control;
+        Character[0].obj.vehicle = runs[i].vehicle;
         Character[0].slide = (short)runs[i].slide;
         obj->parent = &Character[0];
         obj->radius = 0.25f;
@@ -1618,6 +1631,8 @@ static void spin_fruit(void)
         WumpaCollisions(obj);
         CHECK(Wumpa[0].active == runs[i].active && obj->attack == 2 && obj->radius == 0.25f);
     }
+    VEHICLECONTROL = 0;
+    Character[0].obj.vehicle = -1;
     Wumpa[0] = fruit;
 }
 
