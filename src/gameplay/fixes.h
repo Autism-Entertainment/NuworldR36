@@ -17,5 +17,7 @@ void nw_fix_space_stations_before(void);
 void nw_fix_space_stations_after(void);
 void nw_fix_space_clock(bool progress);
 void nw_fix_music_loops(void);
+void nw_fix_slice_models_before(void);
+void nw_fix_slice_models_after(void);
 
 #endif
