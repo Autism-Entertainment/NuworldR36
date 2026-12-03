@@ -178,7 +178,10 @@ typedef struct NwFireflyMovement {
     SW(aim, "Shots on the reticle", false, "shots fly to the reticle in Tornado Alley") \
     VAL(aim_assist, "Assist cone deg", 3, 0, 10, "shots pull to enemies this close to the reticle; 0: off") \
     SW(fire, "Fire rate", false, "the gun fires as fast as set below") \
-    VAL(fire_rate, "Shots per second", 10, 5, 30, "PS2: 8.3, 8.6 at 60 Hz")
+    VAL(fire_rate, "Shots per second", 10, 5, 30, "PS2: 8.3, 8.6 at 60 Hz") \
+    SW(bullets, "Shot speed and reach", true, "shots fly as fast and as far as set below") \
+    VAL(bullet_speed, "Shot speed %", 150, 50, 300, "distance a shot covers each frame, % of PS2") \
+    VAL(bullet_reach, "Shot reach %", 150, 50, 300, "distance a shot flies before it vanishes, % of PS2")
 
 typedef struct NwPlaneMovement {
     NW_PLANE_MOVEMENT(NW_CRASH_BOOL, NW_CRASH_BOOL, NW_CRASH_INT)

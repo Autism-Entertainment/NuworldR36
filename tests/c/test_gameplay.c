@@ -3071,6 +3071,83 @@ static void plane_fire_rate(void)
     Level = 0;
 }
 
+extern f32 WBBULLETSPEED;
+s32 CollideGliderBullets(struct nuvec_s *pos, f32 radius, s32 enemy, f32 yscale, s32 debris, s32 reflect);
+
+static struct gliderbullet_s *plane_shot_at(const NwProfile *p, int level)
+{
+    nw_profile_apply(p);
+    Level = level;
+    FlyingLevelExtro = WBIntroOn = 0;
+    FlyingLevelCompleteTimer = 1.5f;
+    player = &Character[0];
+    memset(&PlayerGlider, 0, sizeof(PlayerGlider));
+    PlayerGlider.Cre = &Character[0];
+    for (int i = 0; i < 64; i++) {
+        FreeGliderBulletList[i] = &GliderBullet[i];
+    }
+    FreeGliderBulletNum = 64;
+    UsedGliderBulletNum = 0;
+    memset(&glide_pad, 0, sizeof(glide_pad));
+    glide_pad.paddata = 0x40;
+    GliderFire(&PlayerGlider, &glide_pad);
+    return UsedGliderBulletNum == 1 ? UsedGliderBulletList[0] : NULL;
+}
+
+static bool plane_swept_hit(const NwProfile *p, s16 life, s16 lastlife)
+{
+    nw_profile_apply(p);
+    Level = 0xD;
+    for (int i = 0; i < 64; i++) {
+        FreeGliderBulletList[i] = &GliderBullet[i];
+    }
+    FreeGliderBulletNum = 63;
+    UsedGliderBulletNum = 1;
+    UsedGliderBulletList[0] = &GliderBullet[63];
+    memset(&GliderBullet[63], 0, sizeof(GliderBullet[63]));
+    GliderBullet[63].mtx._32 = -3.0f;
+    GliderBullet[63].vel.z = -3.0f;
+    GliderBullet[63].life = life;
+    GliderBullet[63].lastlife = lastlife;
+    struct nuvec_s target = { 0.0f, 0.0f, -1.5f };
+    s32 hit = CollideGliderBullets(&target, 0.6f, 0, 1.0f, 0, 0);
+    CHECK(hit ? UsedGliderBulletNum == 0 : UsedGliderBulletNum == 1 && GliderBullet[63].mtx._32 == -3.0f);
+    return hit != 0;
+}
+
+static void plane_bullets(void)
+{
+    NwProfile retail = { 0 }, tuned = PLANE_ONLY(bullets);
+    tuned.movement.plane.bullet_speed = 200;
+    tuned.movement.plane.bullet_reach = 150;
+    const int levels[] = { 0xD, 0x18 };
+    for (int hz = 50; hz <= 60; hz += 10) {
+        nw_hz_set(hz);
+        for (size_t i = 0; i < sizeof(levels) / sizeof(levels[0]); i++) {
+            struct gliderbullet_s *b = plane_shot_at(&retail, levels[i]);
+            CHECK(b != NULL);
+            float speed = b ? NuVecMag(&b->vel) : 0.0f, reach = b ? speed * b->life : 0.0f;
+            b = plane_shot_at(&tuned, levels[i]);
+            CHECK(b && near(NuVecMag(&b->vel), speed * 2.0f, 1e-4f));
+            CHECK(b && near(NuVecMag(&b->vel) * b->life, reach * 1.5f, speed) && b->lastlife == b->life + 1);
+            CHECK(WBBULLETSPEED == 200.0f);
+        }
+        plane_shot_at(&tuned, 0x1A);
+        CHECK(UsedGliderBulletNum == 2 && !nw_plane_fire(&PlayerGlider, &glide_pad));
+    }
+    NwProfile sweep = tuned;
+    sweep.movement.plane.bullet_speed = 300;
+    CHECK(plane_swept_hit(&sweep, 10, 20));
+    CHECK(!plane_swept_hit(&sweep, 10, 11));
+    sweep.movement.plane.bullet_speed = 100;
+    CHECK(!plane_swept_hit(&sweep, 10, 20));
+    CHECK(!plane_swept_hit(&retail, 10, 20));
+    nw_profile_apply(&retail);
+    memset(&PlayerGlider, 0, sizeof(PlayerGlider));
+    UsedGliderBulletNum = 0;
+    Level = 0;
+}
+
 extern f32 Level_GliderSpeed;
 extern f32 WBTILTXSCALE;
 extern f32 WBTILTZSCALE;
@@ -4416,6 +4493,7 @@ int main(void)
     plane_steering();
     plane_aim();
     plane_fire_rate();
+    plane_bullets();
     plane_speed();
     space_steering();
     space_roll();
