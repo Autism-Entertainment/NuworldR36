@@ -923,12 +923,13 @@ static void air_momentum(void)
 {
     NwProfile retail = { 0 }, on = ONLY(air_momentum);
     float step = 0.0072f;
+    float slow = step * (100 - on.movement.crash.air_drift) / 100.0f;
     crash_at(50, &on);
     Character[0].jump = 3;
-    CHECK(near(loop_forward(0.05f, 0.0f), 0.05f - step * 0.25f, 1e-5f));
+    CHECK(near(loop_forward(0.05f, 0.0f), 0.05f - slow, 1e-5f));
     CHECK(near(loop_forward(0.0f, 0.072f), step, 1e-5f));
     Character[0].jump = 0;
-    CHECK(near(loop_forward(0.05f, 0.0f), 0.05f - step * 0.25f, 1e-5f));
+    CHECK(near(loop_forward(0.05f, 0.0f), 0.05f - slow, 1e-5f));
     Character[0].slam = 2;
     CHECK(near(loop_forward(0.05f, 0.0f), 0.05f - step, 1e-5f));
     Character[0].slam = 0;
@@ -950,6 +951,7 @@ static float dash_frame(float forward)
 static void dash_jump(void)
 {
     NwProfile retail = { 0 }, on = ONLY(dash_jump);
+    on.movement.crash.dash_kept = 100;
     float step = 0.0072f;
     struct creature_s *c = &Character[0];
     for (int sprint = 0; sprint <= 2; sprint++) {
