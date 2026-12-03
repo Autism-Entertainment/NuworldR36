@@ -6,6 +6,7 @@
 
 #include <SDL3/SDL.h>
 
+#include "audio/nusound.h"
 #include "game/creature.h"
 #include "gamelib/terrain.h"
 #include "gameplay/crash.h"
@@ -175,4 +176,9 @@ void nw_fix_space_clock(bool progress)
     }
     NW_DEVIATION(bug_fixes);
     ClockOff();
+}
+
+void nw_fix_music_loops(void)
+{
+    nw_nusound_set_seamless_music(nw_profile.bug_fixes);
 }
