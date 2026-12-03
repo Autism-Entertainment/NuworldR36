@@ -4,6 +4,7 @@
 #include "game/creature.retail.h"
 #include "gameplay/airindicator.h"
 #include "gameplay/bosscut.h"
+#include "gameplay/fixes.h"
 #include "gameplay/gems.h"
 #include "gameplay/ground.h"
 #include "gameplay/hubcrunch.h"
@@ -46,7 +47,9 @@ void CloseCreatures(void)
 
 void LoadCharacterModels(void)
 {
+    nw_fix_slice_models_before();
     LoadCharacterModels__retail();
+    nw_fix_slice_models_after();
     nw_ground_loaded();
     nw_gems_models();
 }

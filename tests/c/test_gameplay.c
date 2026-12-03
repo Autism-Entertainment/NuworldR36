@@ -781,6 +781,57 @@ static void space_stations(void)
     Level = was_level;
 }
 
+extern u64 LBIT;
+
+static bool slice_list_has_legs(void)
+{
+    for (int n = 0; LDATA->clist[n] != 0xFF; n++) {
+        if (LDATA->clist[n] == 0xA8) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static u64 slice_cut_levbits(void)
+{
+    for (const struct animlist *a = CData[0].anim; a->file; a++) {
+        if (a->action == 0x10 && strcmp(a->file, "f\\cuttop") == 0) {
+            return a->levbits;
+        }
+    }
+    return 0;
+}
+
+static void slice_models(void)
+{
+    struct ldata_s *was_ldata = LDATA;
+    s32 was_level = Level;
+    u64 was_lbit = LBIT, cut = slice_cut_levbits();
+    const s32 levels[] = { 0x11, 0x1E, 0x0A };
+    CHECK(cut != 0);
+    for (size_t i = 0; i < sizeof(levels) / sizeof(levels[0]); i++) {
+        Level = levels[i];
+        LBIT = (u64)1 << Level;
+        LDATA = &LData[Level];
+        u8 *list = LDATA->clist;
+        nw_profile_apply(&(NwProfile){ 0 });
+        nw_fix_slice_models_before();
+        CHECK(LDATA->clist == list && slice_cut_levbits() == cut);
+        nw_fix_slice_models_after();
+        nw_profile_apply(&(NwProfile){ .bug_fixes = true });
+        nw_fix_slice_models_before();
+        CHECK(slice_list_has_legs() && (slice_cut_levbits() & LBIT));
+        CHECK(Level == 0x0A ? LDATA->clist == list : LDATA->clist != list && LDATA->clist[0] == list[0]);
+        nw_fix_slice_models_after();
+        CHECK(LDATA->clist == list && slice_cut_levbits() == cut);
+    }
+    nw_profile_apply(&(NwProfile){ 0 });
+    LDATA = was_ldata;
+    Level = was_level;
+    LBIT = was_lbit;
+}
+
 static bool space_clock_left(const NwProfile *p, bool progress)
 {
     struct creature_s *clock = &Character[1];
@@ -4340,6 +4391,7 @@ int main(void)
     ground_slam();
     finish_top();
     space_stations();
+    slice_models();
     space_clock();
     coco_jump();
     coco_double_jump();
