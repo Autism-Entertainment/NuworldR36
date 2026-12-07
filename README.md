@@ -15,7 +15,7 @@
   <a href="#movement-beta">Movement Beta</a> ·
   <a href="#contributing">Contributing</a> ·
   <a href="#building">Building</a> ·
-  <a href="https://discord.gg/kmCPpW4KvJ">Discord</a> ·
+  <a href="ht</a> ·
   <a href="https://github.com/denzi-gh/crashwoc-decomp-ps2">Decompilation</a>
 </p>
 
