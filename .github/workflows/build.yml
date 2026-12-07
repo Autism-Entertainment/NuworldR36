@@ -20,6 +20,58 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 tools/deny_gamedata.py
+  linux-arm64:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            clang \
+            cmake \
+            ninja-build \
+            python3 \
+            pkg-config \
+            libgl-dev \
+            libegl-dev \
+            libdrm-dev \
+            libgbm-dev \
+            libx11-dev \
+            libxext-dev \
+            libxrandr-dev \
+            libxcursor-dev \
+            libxi-dev \
+            libxfixes-dev \
+            libxkbcommon-dev \
+            libwayland-dev \
+            libasound2-dev \
+            libpulse-dev \
+            libdbus-1-dev \
+            libudev-dev
+
+      - name: Configure CMake
+        run: cmake --preset release
+
+      - name: Build NuWorld
+        run: cmake --build --preset release
+
+      - name: Package ARM64 build
+        run: |
+          mkdir -p dist
+          cp build/release/NuWorld dist/
+          tar -czvf CrashWOC-NuWorld-linux-arm64.tar.gz -C dist .
+
+      - name: Upload ARM64 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CrashWOC-NuWorld-linux-arm64
+          path: CrashWOC-NuWorld-linux-arm64.tar.gz
+
 
   tools:
     runs-on: ubuntu-latest
