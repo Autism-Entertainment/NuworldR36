@@ -39,7 +39,9 @@ jobs:
         run: cmake --build --preset release
 
       - name: Package ARM64 build
-        run: python3 tools/package.py stage build/release linux-aarch64 dist
+        run: |
+          mkdir -p dist/crashwoc-nuworld-linux-aarch64
+          cp build/release/NuWorld dist/crashwoc-nuworld-linux-aarch64/
 
       - name: Upload ARM64 artifact
         uses: actions/upload-artifact@v4
